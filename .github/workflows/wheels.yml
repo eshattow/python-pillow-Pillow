@@ -120,6 +120,16 @@ jobs:
             os: ubuntu-24.04-arm
             cibw_arch: aarch64
             build: "*musllinux*"
+          - name: "manylinux_2_39 riscv64"
+            platform: linux
+            os: ubuntu-24.04-arm
+            cibw_arch: riscv64
+            build: "*manylinux*"
+          - name: "musllinux riscv64"
+            platform: linux
+            os: ubuntu-24.04-arm
+            cibw_arch: riscv64
+            build: "*musllinux*"
           - name: "Android arm64"
             platform: android
             os: ubuntu-latest
@@ -149,6 +159,12 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.x"
+
+      - name: Set up QEMU
+        if: matrix.cibw_arch == 'riscv64'
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: riscv64
 
       - name: Install cibuildwheel
         run: |
