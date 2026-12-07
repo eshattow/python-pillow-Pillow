@@ -248,6 +248,13 @@ function build_libavif {
         )
     fi
 
+    # libaom's riscv64 RVV code calls functions without declarations, which
+    # GCC 14 (manylinux_2_39) treats as errors. Disable arch-specific AOM
+    # optimizations for riscv64; QEMU-based builds don't benefit from them.
+    if [[ "$(uname -m)" == "riscv64" ]]; then
+        libavif_cmake_flags+=(-DAOM_TARGET_CPU=generic)
+    fi
+
     local out_dir=$(fetch_unpack https://github.com/AOMediaCodec/libavif/archive/refs/tags/v$LIBAVIF_VERSION.tar.gz libavif-$LIBAVIF_VERSION.tar.gz)
 
     # CONFIG_AV1_HIGHBITDEPTH=0 is a flag for libaom (included as a subproject
@@ -315,6 +322,14 @@ function build {
             sed "s/\${pc_sysrootdir\}//" $BUILD_PREFIX/share/pkgconfig/xcb-proto.pc > $BUILD_PREFIX/lib/pkgconfig/xcb-proto.pc
         fi
         build_simple libxcb $LIBXCB_VERSION https://www.x.org/releases/individual/lib
+    fi
+
+    # libjpeg-turbo 3.1.4.1 simdcoverage.c references riscv64 RVV SIMD
+    # functions that are only in upstream main and not yet released. Disable
+    # SIMD for riscv64 to avoid the build error; there is no production
+    # riscv64 SIMD support in this version anyway.
+    if [[ "$(uname -m)" == "riscv64" ]]; then
+        HOST_CMAKE_FLAGS="${HOST_CMAKE_FLAGS} -DWITH_SIMD=FALSE"
     fi
 
     # -DCMAKE_POSITION_INDEPENDENT_CODE=1 is a workaround from https://github.com/libjpeg-turbo/libjpeg-turbo/issues/898
